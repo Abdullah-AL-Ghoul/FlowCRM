@@ -396,18 +396,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-150 animate-in fade-in"
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24">
+      <button
+        type="button"
+        aria-label={isArabic ? 'إغلاق لوحة الأوامر' : 'Close command palette'}
+        onClick={onClose}
+        className="absolute inset-0 h-full w-full cursor-default bg-slate-950/60 backdrop-blur-xs transition-opacity duration-150 animate-in fade-in"
+      />
       <div
-        className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh] transition-all duration-150 animate-in zoom-in-95"
+        className="relative z-10 w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh] transition-all duration-150 animate-in zoom-in-95"
         role="dialog"
         aria-modal="true"
         aria-label={isArabic ? 'لوحة الأوامر والبحث الشامل' : 'Command Palette'}
-        onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
         <div className="relative flex items-center px-4 py-3.5 border-b border-slate-200/90 gap-3">
@@ -415,6 +415,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <input
             ref={inputRef}
             type="text"
+            onKeyDown={handleKeyDown}
             value={query}
             onChange={e => {
               setQuery(e.target.value);
