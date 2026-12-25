@@ -1,31 +1,42 @@
 import { createClient } from '@supabase/supabase-js';
 import { Database } from '../types/database.types';
+import { validateSupabaseConfig } from './supabaseConfig';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabasePublishableKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-export const isSupabaseConfigured = Boolean(
-  supabaseUrl &&
-  supabaseAnonKey &&
-  supabaseUrl !== 'https://your-project-id.supabase.co' &&
-  !supabaseUrl.includes('placeholder') &&
-  supabaseAnonKey !== 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.your-anon-key-here' &&
-  !supabaseAnonKey.includes('placeholder')
+const supabaseConfig = validateSupabaseConfig(
+  import.meta.env.VITE_SUPABASE_URL,
+  supabasePublishableKey,
+  { allowLocalHttp: import.meta.env.DEV }
 );
 
-// Fallback dummy client for compile-time safety when offline/demo mode is active
-export const supabase = isSupabaseConfigured
-  ? createClient<Database>(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-      },
-    })
-  : createClient<Database>('https://placeholder.supabase.co', 'placeholder-anon-key', {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+export const isSupabaseConfigured = supabaseConfig.isValid;
+export const supabaseConfigIssue = supabaseConfig.isValid
+  ? null
+  : supabaseConfig.issue;
+
+/**
+ * Demo mode is intentionally opt-in for deployed builds. Vite's DEV flag
+ * preserves the local development experience without weakening Production.
+ */
+export const isDemoModeEnabled =
+  import.meta.env.DEV ||
+  import.meta.env.VITE_ENABLE_DEMO_MODE?.trim().toLowerCase() === 'true';
+
+// This valid, inert fallback prevents SDK initialization from throwing while
+// configuration is unavailable. App and service guards prevent its use.
+const clientUrl = supabaseConfig.isValid
+  ? supabaseConfig.url
+  : 'https://placeholder.supabase.co';
+const clientKey = supabaseConfig.isValid
+  ? supabaseConfig.publishableKey
+  : 'flowcrm-unconfigured-placeholder-key';
+
+export const supabase = createClient<Database>(clientUrl, clientKey, {
+  auth: {
+    persistSession: supabaseConfig.isValid,
+    autoRefreshToken: supabaseConfig.isValid,
+  },
+});

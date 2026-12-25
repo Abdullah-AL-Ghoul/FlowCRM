@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, isDemoModeEnabled, isSupabaseConfigured } from '../lib/supabase';
 import { Profile, Workspace, WorkspaceRole } from '../types/crm.types';
 import { initialDemoProfiles, initialDemoWorkspace, DEMO_USER_ID } from './demoData';
 import { crmService } from './crmService';
@@ -23,6 +23,11 @@ const DEMO_SESSION_KEY = 'flowcrm_demo_session';
 
 class AuthService {
   async getInitialSession(): Promise<AuthSession | null> {
+    // Do not restore demo sessions in deployments where demo mode is disabled.
+    if (!isSupabaseConfigured && !isDemoModeEnabled) {
+      return null;
+    }
+
     // 1. If Supabase is configured, check for live session
     if (isSupabaseConfigured) {
       try {
@@ -36,15 +41,17 @@ class AuthService {
       }
     }
 
-    // 2. Check for local demo session
-    const storedDemo = localStorage.getItem(DEMO_SESSION_KEY);
-    if (storedDemo) {
-      try {
-        const parsed = JSON.parse(storedDemo) as AuthSession;
-        crmService.setDemoMode(true);
-        return parsed;
-      } catch {
-        localStorage.removeItem(DEMO_SESSION_KEY);
+    // 2. Restore local demo session only when this build permits demo mode.
+    if (isDemoModeEnabled) {
+      const storedDemo = localStorage.getItem(DEMO_SESSION_KEY);
+      if (storedDemo) {
+        try {
+          const parsed = JSON.parse(storedDemo) as AuthSession;
+          crmService.setDemoMode(true);
+          return parsed;
+        } catch {
+          localStorage.removeItem(DEMO_SESSION_KEY);
+        }
       }
     }
 
@@ -52,6 +59,10 @@ class AuthService {
   }
 
   async signIn(email: string, password?: string): Promise<AuthSession> {
+    if (!isSupabaseConfigured && !isDemoModeEnabled) {
+      throw new Error('Authentication is unavailable until Supabase is configured.');
+    }
+
     if (isSupabaseConfigured && password) {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -63,7 +74,11 @@ class AuthService {
       return await this.fetchUserData(data.user.id, data.user.email || email);
     }
 
-    // Offline / Demo Mode Sign In
+    if (!isDemoModeEnabled) {
+      throw new Error('A password is required for Supabase sign-in.');
+    }
+
+    // Explicitly permitted demo sign-in.
     return this.enterDemoMode(email);
   }
 
@@ -73,6 +88,10 @@ class AuthService {
     fullName: string,
     workspaceName: string
   ): Promise<SignUpResult> {
+    if (!isSupabaseConfigured && !isDemoModeEnabled) {
+      throw new Error('Sign up is unavailable until Supabase is configured.');
+    }
+
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -127,6 +146,10 @@ class AuthService {
   }
 
   async enterDemoMode(email?: string, fullName?: string, workspaceName?: string): Promise<AuthSession> {
+    if (!isDemoModeEnabled) {
+      throw new Error('Demo mode is disabled for this deployment.');
+    }
+
     crmService.setDemoMode(true);
     const session: AuthSession = {
       user: {
@@ -159,6 +182,10 @@ class AuthService {
       return;
     }
 
+    if (!isDemoModeEnabled) {
+      throw new Error('Password reset is unavailable until Supabase is configured.');
+    }
+
     // In demo mode, simulate success
     await new Promise(r => setTimeout(r, 600));
   }
@@ -169,6 +196,10 @@ class AuthService {
       if (error) throw error;
       return;
     }
+    if (!isDemoModeEnabled) {
+      throw new Error('Password updates are unavailable until Supabase is configured.');
+    }
+
     await new Promise(r => setTimeout(r, 500));
   }
 

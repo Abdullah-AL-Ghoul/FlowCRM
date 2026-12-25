@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
-  const { enterDemoMode, session } = useAuth();
+  const { enterDemoMode, session, isDemoModeEnabled } = useAuth();
   const { locale, setLocale } = useI18n();
   const navigate = useNavigate();
   const isArabic = locale === 'ar';
@@ -177,16 +177,18 @@ export const LandingPage: React.FC = () => {
                   </Button>
                 </Link>
 
-                <Button
-                  variant="gold"
-                  size="sm"
-                  onClick={handleLaunchDemo}
-                  loading={demoLoading}
-                  icon={<Sparkles className="w-3.5 h-3.5 text-slate-950" />}
-                  className="text-xs font-bold shadow-md shadow-brand-gold/20"
-                >
-                  <span>{isArabic ? 'تجربة العرض المباشر' : 'Explore Demo'}</span>
-                </Button>
+                {isDemoModeEnabled && (
+                  <Button
+                                    variant="gold"
+                                    size="sm"
+                                    onClick={handleLaunchDemo}
+                                    loading={demoLoading}
+                                    icon={<Sparkles className="w-3.5 h-3.5 text-slate-950" />}
+                                    className="text-xs font-bold shadow-md shadow-brand-gold/20"
+                                  >
+                                    <span>{isArabic ? 'تجربة العرض المباشر' : 'Explore Demo'}</span>
+                                  </Button>
+                )}
               </>
             )}
           </div>

@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService, AuthSession, SignUpResult } from '../services/authService';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isDemoModeEnabled, isSupabaseConfigured } from '../lib/supabase';
 
 interface AuthContextType {
   session: AuthSession | null;
   loading: boolean;
   isSupabaseConfigured: boolean;
+  isDemoModeEnabled: boolean;
   signIn: (email: string, password?: string) => Promise<void>;
   signUp: (email: string, password: string, fullName: string, workspaceName: string) => Promise<SignUpResult>;
   enterDemoMode: () => Promise<void>;
@@ -99,6 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         session,
         loading,
         isSupabaseConfigured,
+        isDemoModeEnabled,
         signIn,
         signUp,
         enterDemoMode,
